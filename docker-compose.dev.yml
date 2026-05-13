@@ -1,0 +1,54 @@
+services:
+  api-dev:
+    image: node:20-alpine
+    container_name: meditrack-api-dev
+    working_dir: /app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      API_PREFIX: api
+      SWAGGER_ENABLED: 'true'
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: meditrack
+      DB_PASSWORD: meditrack
+      DB_NAME: meditrack
+      DB_SYNCHRONIZE: 'true'
+      DB_LOGGING: 'false'
+      JWT_ACCESS_SECRET: dev-access-secret-must-be-32-chars-min
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_SECRET: dev-refresh-secret-must-be-32-chars-min
+      JWT_REFRESH_EXPIRES_IN: 7d
+      BCRYPT_SALT_ROUNDS: 10
+      LOG_LEVEL: debug
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - '3000:3000'
+    command: sh -c "npm install && npm run start:dev"
+
+  db:
+    image: postgres:16-alpine
+    container_name: meditrack-db-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: meditrack
+      POSTGRES_PASSWORD: meditrack
+      POSTGRES_DB: meditrack
+    ports:
+      - '5432:5432'
+    volumes:
+      - meditrack_pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U meditrack -d meditrack']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  meditrack_pgdata_dev:
